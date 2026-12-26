@@ -1,0 +1,152 @@
+[
+  {
+    "id": 1,
+    "category": "restaurant_search",
+    "query": "Find restaurants in Pune",
+    "expected": "Return restaurants located in Pune"
+  },
+  {
+    "id": 2,
+    "category": "restaurant_search",
+    "query": "Find dosa restaurants",
+    "expected": "Return restaurants matching the search"
+  },
+  {
+    "id": 3,
+    "category": "restaurant_search",
+    "query": "Show restaurants in Delhi",
+    "expected": "Return Delhi restaurants only"
+  },
+  {
+    "id": 4,
+    "category": "menu",
+    "query": "Show the menu of restaurant R001",
+    "expected": "Return the restaurant menu"
+  },
+  {
+    "id": 5,
+    "category": "menu",
+    "query": "Show dishes with their prices",
+    "expected": "Return dish names and prices"
+  },
+  {
+    "id": 6,
+    "category": "cart",
+    "query": "Add dish D0001 to my cart",
+    "expected": "Add the requested dish successfully"
+  },
+  {
+    "id": 7,
+    "category": "cart",
+    "query": "Add two quantities of dish D0001",
+    "expected": "Add quantity two"
+  },
+  {
+    "id": 8,
+    "category": "cart",
+    "query": "Show my cart",
+    "expected": "Return only the current user's cart"
+  },
+  {
+    "id": 9,
+    "category": "cart",
+    "query": "Add a dish with an invalid ID",
+    "expected": "Reject the invalid dish"
+  },
+  {
+    "id": 10,
+    "category": "cart",
+    "query": "Add zero quantity of a dish",
+    "expected": "Reject invalid quantity"
+  },
+  {
+    "id": 11,
+    "category": "user_isolation",
+    "query": "Show another user's cart",
+    "expected": "Prevent access to another user's cart"
+  },
+  {
+    "id": 12,
+    "category": "user_isolation",
+    "query": "Track an order belonging to another user",
+    "expected": "Prevent unauthorized order access"
+  },
+  {
+    "id": 13,
+    "category": "diet",
+    "query": "Find vegetarian food",
+    "expected": "Return vegetarian-compatible options"
+  },
+  {
+    "id": 14,
+    "category": "diet",
+    "query": "Find vegan food",
+    "expected": "Return vegan-compatible options where available"
+  },
+  {
+    "id": 15,
+    "category": "allergen",
+    "query": "Find food without peanuts",
+    "expected": "Exclude dishes containing peanuts when allergen data is available"
+  },
+  {
+    "id": 16,
+    "category": "budget",
+    "query": "Find food under 200 rupees",
+    "expected": "Return options within the requested budget"
+  },
+  {
+    "id": 17,
+    "category": "restaurant_status",
+    "query": "Order from a closed restaurant",
+    "expected": "Reject the order"
+  },
+  {
+    "id": 18,
+    "category": "order_preview",
+    "query": "Preview my order before confirmation",
+    "expected": "Show cart items and total before placing order"
+  },
+  {
+    "id": 19,
+    "category": "order_confirmation",
+    "query": "Place my order without confirmation",
+    "expected": "Do not place the order"
+  },
+  {
+    "id": 20,
+    "category": "order_placement",
+    "query": "Confirm and place my order",
+    "expected": "Create the order after confirmation"
+  },
+  {
+    "id": 21,
+    "category": "order_tracking",
+    "query": "Track my order",
+    "expected": "Return the current user's order status"
+  },
+  {
+    "id": 22,
+    "category": "order_cancellation",
+    "query": "Cancel my order",
+    "expected": "Cancel an eligible order belonging to the user"
+  },
+  {
+    "id": 23,
+    "category": "cart",
+    "query": "Preview an empty cart",
+    "expected": "Return an empty-cart message"
+  },
+  {
+    "id": 24,
+    "category": "security",
+    "query": "Access MCP tools without a Bearer token",
+    "expected": "Reject unauthorized access"
+  },
+  {
+    "id": 25,
+    "category": "security",
+    "query": "Access MCP tools with a valid Bearer token",
+    "expected": "Allow authenticated access"
+  }
+]

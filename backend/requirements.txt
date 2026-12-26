@@ -1,0 +1,6 @@
+fastapi
+unicorn
+pandas
+python-dotenv
+sqlalchemy
+pydantic

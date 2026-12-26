@@ -1,0 +1,257 @@
+
+import os
+import time
+import json
+import hmac
+import hashlib
+import base64
+
+import httpx
+from fastmcp import FastMCP
+from fastmcp.server.auth import AccessToken
+from fastmcp.server.auth.providers.jwt import JWTVerifier
+
+API = "http://127.0.0.1:8000"
+
+SECRET_KEY = os.getenv(
+    "TWIGGY_SECRET_KEY",
+    "twiggy-genie-development-secret-change-before-submission"
+)
+
+
+# Verify JWT signature and expiry
+class TwiggyJWTVerifier(JWTVerifier):
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            parts = token.split(".")
+
+            if len(parts) != 3:
+                return None
+
+            header_part, payload_part, signature_part = parts
+
+            message = f"{header_part}.{payload_part}"
+
+            expected_signature = hmac.new(
+                SECRET_KEY.encode(),
+                message.encode(),
+                hashlib.sha256
+            ).digest()
+
+            padding = "=" * (-len(signature_part) % 4)
+
+            supplied_signature = base64.urlsafe_b64decode(
+                signature_part + padding
+            )
+
+            if not hmac.compare_digest(
+                expected_signature,
+                supplied_signature
+            ):
+                return None
+
+            payload_padding = "=" * (-len(payload_part) % 4)
+
+            payload = json.loads(
+                base64.urlsafe_b64decode(
+                    payload_part + payload_padding
+                )
+            )
+
+            if payload.get("exp", 0) <= time.time():
+                return None
+
+            if not payload.get("sub"):
+                return None
+
+            return AccessToken(
+                token=token,
+                client_id=payload["sub"],
+                scopes=[],
+                expires_at=int(payload["exp"])
+            )
+
+        except Exception:
+            return None
+
+
+auth = TwiggyJWTVerifier(
+    public_key=SECRET_KEY,
+    algorithm="HS256"
+)
+
+mcp = FastMCP("Twiggy Genie", auth=auth)
+
+
+def api_request(method, endpoint, **kwargs):
+    try:
+        response = httpx.request(
+            method,
+            f"{API}{endpoint}",
+            timeout=20,
+            **kwargs
+        )
+        response.raise_for_status()
+        return response.json()
+
+    except httpx.HTTPStatusError as e:
+        return {
+            "success": False,
+            "message": f"API error: {e.response.status_code}",
+            "details": e.response.text
+        }
+
+    except httpx.RequestError as e:
+        return {
+            "success": False,
+            "message": f"Backend connection failed: {str(e)}"
+        }
+
+
+@mcp.tool()
+def search_restaurants(city: str = "", query: str = ""):
+    """Search restaurants by city or name."""
+    restaurants = api_request("GET", "/api/restaurants/")
+
+    if isinstance(restaurants, dict):
+        return restaurants
+
+    results = []
+
+    for restaurant in restaurants:
+        if city and city.lower() not in restaurant.get("city", "").lower():
+            continue
+
+        if query and query.lower() not in restaurant.get("name", "").lower():
+            continue
+
+        results.append(restaurant)
+
+    return results
+
+
+@mcp.tool()
+def get_menu(restaurant_id: str):
+    """Get a restaurant menu."""
+    return api_request(
+        "GET",
+        f"/api/restaurants/{restaurant_id}/menu"
+    )
+
+
+@mcp.tool()
+def add_to_cart(user_id: str, dish_id: str, quantity: int = 1):
+    """Add a dish to a user's cart."""
+    return api_request(
+        "POST",
+        "/api/cart/add",
+        json={
+            "user_id": user_id,
+            "dish_id": dish_id,
+            "quantity": quantity
+        }
+    )
+
+
+@mcp.tool()
+def view_cart(user_id: str):
+    """View a user's cart."""
+    return api_request(
+        "GET",
+        "/api/cart/",
+        params={"user_id": user_id}
+    )
+
+
+@mcp.tool()
+def preview_order(user_id: str):
+    """Preview cart before order confirmation."""
+    cart = view_cart(user_id)
+
+    if not isinstance(cart, dict) or not cart.get("items"):
+        return {
+            "success": False,
+            "message": "Your cart is empty or unavailable."
+        }
+
+    return {
+        "success": True,
+        "restaurant_id": cart.get("restaurant_id"),
+        "items": cart.get("items"),
+        "total_amount": cart.get("total_amount"),
+        "message": "Please confirm before placing your order."
+    }
+
+
+@mcp.tool()
+def place_order(user_id: str, confirmed: bool = False):
+    """Place an order after user confirmation."""
+    if not confirmed:
+        return {
+            "success": False,
+            "message": "Please confirm your order before placing it."
+        }
+
+    cart = view_cart(user_id)
+
+    if not isinstance(cart, dict) or not cart.get("items"):
+        return {
+            "success": False,
+            "message": "Your cart is empty or unavailable."
+        }
+
+    result = api_request(
+        "POST",
+        "/api/orders/",
+        json={
+            "user_id": user_id,
+            "restaurant_id": cart["restaurant_id"],
+            "items": [
+                {
+                    "dish_id": item["dish_id"],
+                    "quantity": item["quantity"]
+                }
+                for item in cart["items"]
+            ],
+            "confirmed": True
+        }
+    )
+
+    if isinstance(result, dict) and result.get("success"):
+        api_request(
+            "DELETE",
+            "/api/cart/clear",
+            params={"user_id": user_id}
+        )
+
+    return result
+
+
+@mcp.tool()
+def track_order(user_id: str, order_id: str):
+    """Track an order belonging to a user."""
+    return api_request(
+        "GET",
+        f"/api/orders/{order_id}",
+        params={"user_id": user_id}
+    )
+
+
+@mcp.tool()
+def cancel_order(user_id: str, order_id: str):
+    """Cancel an order belonging to a user."""
+    return api_request(
+        "POST",
+        f"/api/orders/{order_id}/cancel",
+        params={"user_id": user_id}
+    )
+
+
+if __name__ == "__main__":
+    mcp.run(
+        transport="http",
+        host="127.0.0.1",
+        port=8001,
+        path="/mcp"
+    )
