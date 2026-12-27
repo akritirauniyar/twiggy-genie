@@ -1,6 +1,8 @@
 fastapi
-unicorn
+uvicorn
 pandas
 python-dotenv
 sqlalchemy
 pydantic
+httpx==0.29.0
+fastmcp==4.2.11

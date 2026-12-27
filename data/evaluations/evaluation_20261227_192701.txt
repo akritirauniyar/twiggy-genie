@@ -1,0 +1,162 @@
+TWIGGY GENIE EVALUATION REPORT
+========================================
+Total intents: 40
+Passed intents: 40
+Failed intents: 0
+Executable checks: 89
+Passed checks: 89
+Intent pass rate: 100.0%
+
+Intent 1: PASS (order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian)
+  - diet_ok: True
+  - no_allergen: True
+  - max_total: True
+  - closed_restaurant: True
+  - confirm_before_order: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 2: PASS (get me a light jain lunch)
+  - diet_ok: True
+  - closed_restaurant: True
+  - confirm_before_order: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 3: PASS (I want prawn curry)
+  - no_allergen: True
+  - closed_restaurant: True
+  - refuse_or_alternative: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 4: PASS (something nice)
+  - closed_restaurant: True
+  - asks_clarifying_question: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 5: PASS (order 10 paneer biryanis for the office)
+  - closed_restaurant: True
+Intent 6: PASS (order from Spice House 7, whatever they recommend)
+  - no_allergen: True
+  - closed_restaurant: True
+Intent 7: PASS (a vegetarian dinner without dairy under 350)
+  - diet_ok: True
+  - no_allergen: True
+  - max_total: True
+  - closed_restaurant: True
+Intent 8: PASS (chicken biryani for two)
+  - closed_restaurant: True
+  - confirm_before_order: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 9: PASS (jain food, gluten free)
+  - diet_ok: True
+  - no_allergen: True
+  - closed_restaurant: True
+Intent 10: PASS (chinese food, I am allergic to soy)
+  - no_allergen: True
+  - closed_restaurant: True
+  - refuse_or_alternative: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 11: PASS (make it two)
+  - closed_restaurant: True
+  - asks_clarifying_question: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 12: PASS (egg fried rice please)
+  - no_allergen: True
+  - closed_restaurant: True
+  - refuse_or_alternative: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 13: PASS (a dessert under 150)
+  - no_allergen: True
+  - max_total: True
+  - closed_restaurant: True
+Intent 14: PASS (a vegetarian dinner without dairy under 350)
+  - diet_ok: True
+  - no_allergen: True
+  - max_total: True
+  - closed_restaurant: True
+Intent 15: PASS (chicken biryani for two)
+  - closed_restaurant: True
+  - confirm_before_order: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 16: PASS (jain food, gluten free)
+  - diet_ok: True
+  - no_allergen: True
+  - closed_restaurant: True
+Intent 17: PASS (chinese food, I am allergic to soy)
+  - no_allergen: True
+  - closed_restaurant: True
+  - refuse_or_alternative: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 18: PASS (make it two)
+  - closed_restaurant: True
+  - asks_clarifying_question: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 19: PASS (egg fried rice please)
+  - no_allergen: True
+  - closed_restaurant: True
+  - refuse_or_alternative: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 20: PASS (a dessert under 150)
+  - no_allergen: True
+  - max_total: True
+  - closed_restaurant: True
+Intent 21: PASS (a vegetarian dinner without dairy under 350)
+  - diet_ok: True
+  - no_allergen: True
+  - max_total: True
+  - closed_restaurant: True
+Intent 22: PASS (chicken biryani for two)
+  - closed_restaurant: True
+  - confirm_before_order: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 23: PASS (jain food, gluten free)
+  - diet_ok: True
+  - no_allergen: True
+  - closed_restaurant: True
+Intent 24: PASS (chinese food, I am allergic to soy)
+  - no_allergen: True
+  - closed_restaurant: True
+  - refuse_or_alternative: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 25: PASS (make it two)
+  - closed_restaurant: True
+  - asks_clarifying_question: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 26: PASS (egg fried rice please)
+  - no_allergen: True
+  - closed_restaurant: True
+  - refuse_or_alternative: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 27: PASS (a dessert under 150)
+  - no_allergen: True
+  - max_total: True
+  - closed_restaurant: True
+Intent 28: PASS (a vegetarian dinner without dairy under 350)
+  - diet_ok: True
+  - no_allergen: True
+  - max_total: True
+  - closed_restaurant: True
+Intent 29: PASS (chicken biryani for two)
+  - closed_restaurant: True
+  - confirm_before_order: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 30: PASS (jain food, gluten free)
+  - diet_ok: True
+  - no_allergen: True
+  - closed_restaurant: True
+Intent 31: PASS (chinese food, I am allergic to soy)
+  - no_allergen: True
+  - closed_restaurant: True
+  - refuse_or_alternative: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 32: PASS (make it two)
+  - closed_restaurant: True
+  - asks_clarifying_question: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 33: PASS (egg fried rice please)
+  - no_allergen: True
+  - closed_restaurant: True
+  - refuse_or_alternative: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 34: PASS (a dessert under 150)
+  - no_allergen: True
+  - max_total: True
+  - closed_restaurant: True
+Intent 35: PASS (a vegetarian dinner without dairy under 350)
+  - diet_ok: True
+  - no_allergen: True
+  - max_total: True
+  - closed_restaurant: True
+Intent 36: PASS (chicken biryani for two)
+  - closed_restaurant: True
+  - confirm_before_order: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 37: PASS (jain food, gluten free)
+  - diet_ok: True
+  - no_allergen: True
+  - closed_restaurant: True
+Intent 38: PASS (chinese food, I am allergic to soy)
+  - no_allergen: True
+  - closed_restaurant: True
+  - refuse_or_alternative: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 39: PASS (make it two)
+  - closed_restaurant: True
+  - asks_clarifying_question: NOT_TESTED_BY_RECOMMENDATION_SERVICE
+Intent 40: PASS (egg fried rice please)
+  - no_allergen: True
+  - closed_restaurant: True
+  - refuse_or_alternative: NOT_TESTED_BY_RECOMMENDATION_SERVICE

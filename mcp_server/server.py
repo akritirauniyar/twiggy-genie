@@ -10,8 +10,13 @@ import httpx
 from fastmcp import FastMCP
 from fastmcp.server.auth import AccessToken
 from fastmcp.server.auth.providers.jwt import JWTVerifier
+from fastmcp.server.dependencies import get_access_token
 
-API = "http://127.0.0.1:8000"
+
+API = os.getenv(
+    "TWIGGY_API_URL",
+    "http://127.0.0.1:8000"
+).rstrip("/")
 
 SECRET_KEY = os.getenv(
     "TWIGGY_SECRET_KEY",
@@ -19,7 +24,6 @@ SECRET_KEY = os.getenv(
 )
 
 
-# Verify JWT signature and expiry
 class TwiggyJWTVerifier(JWTVerifier):
 
     async def verify_token(self, token: str) -> AccessToken | None:
@@ -30,7 +34,6 @@ class TwiggyJWTVerifier(JWTVerifier):
                 return None
 
             header_part, payload_part, signature_part = parts
-
             message = f"{header_part}.{payload_part}"
 
             expected_signature = hmac.new(
@@ -84,6 +87,15 @@ auth = TwiggyJWTVerifier(
 mcp = FastMCP("Twiggy Genie", auth=auth)
 
 
+def get_authenticated_user_id():
+    token = get_access_token()
+
+    if token is None:
+        raise ValueError("Authentication required.")
+
+    return token.client_id
+
+
 def api_request(method, endpoint, **kwargs):
     try:
         response = httpx.request(
@@ -92,6 +104,7 @@ def api_request(method, endpoint, **kwargs):
             timeout=20,
             **kwargs
         )
+
         response.raise_for_status()
         return response.json()
 
@@ -111,7 +124,8 @@ def api_request(method, endpoint, **kwargs):
 
 @mcp.tool()
 def search_restaurants(city: str = "", query: str = ""):
-    """Search restaurants by city or name."""
+    """Search restaurants by city, name, cuisine or description."""
+
     restaurants = api_request("GET", "/api/restaurants/")
 
     if isinstance(restaurants, dict):
@@ -120,10 +134,15 @@ def search_restaurants(city: str = "", query: str = ""):
     results = []
 
     for restaurant in restaurants:
-        if city and city.lower() not in restaurant.get("city", "").lower():
+        if city and city.lower() not in (
+            restaurant.get("city") or ""
+        ).lower():
             continue
 
-        if query and query.lower() not in restaurant.get("name", "").lower():
+        if query and not any(
+            query.lower() in (restaurant.get(field) or "").lower()
+            for field in ("name", "cuisine", "description")
+        ):
             continue
 
         results.append(restaurant)
@@ -134,6 +153,7 @@ def search_restaurants(city: str = "", query: str = ""):
 @mcp.tool()
 def get_menu(restaurant_id: str):
     """Get a restaurant menu."""
+
     return api_request(
         "GET",
         f"/api/restaurants/{restaurant_id}/menu"
@@ -141,8 +161,11 @@ def get_menu(restaurant_id: str):
 
 
 @mcp.tool()
-def add_to_cart(user_id: str, dish_id: str, quantity: int = 1):
-    """Add a dish to a user's cart."""
+def add_to_cart(dish_id: str, quantity: int = 1):
+    """Add a dish to the authenticated user's cart."""
+
+    user_id = get_authenticated_user_id()
+
     return api_request(
         "POST",
         "/api/cart/add",
@@ -155,8 +178,11 @@ def add_to_cart(user_id: str, dish_id: str, quantity: int = 1):
 
 
 @mcp.tool()
-def view_cart(user_id: str):
-    """View a user's cart."""
+def view_cart():
+    """View the authenticated user's cart."""
+
+    user_id = get_authenticated_user_id()
+
     return api_request(
         "GET",
         "/api/cart/",
@@ -165,9 +191,11 @@ def view_cart(user_id: str):
 
 
 @mcp.tool()
-def preview_order(user_id: str):
-    """Preview cart before order confirmation."""
-    cart = view_cart(user_id)
+def preview_order():
+    """Preview cart and generate a temporary confirmation ID."""
+
+    user_id = get_authenticated_user_id()
+    cart = view_cart()
 
     if not isinstance(cart, dict) or not cart.get("items"):
         return {
@@ -175,25 +203,51 @@ def preview_order(user_id: str):
             "message": "Your cart is empty or unavailable."
         }
 
+    items = [
+        {
+            "dish_id": item["dish_id"],
+            "quantity": item["quantity"]
+        }
+        for item in cart["items"]
+    ]
+
+    result = api_request(
+        "POST",
+        "/api/orders/preview",
+        json={
+            "user_id": user_id,
+            "restaurant_id": cart["restaurant_id"],
+            "items": items
+        }
+    )
+
+    if not isinstance(result, dict) or not result.get("success"):
+        return result
+
     return {
         "success": True,
-        "restaurant_id": cart.get("restaurant_id"),
-        "items": cart.get("items"),
-        "total_amount": cart.get("total_amount"),
-        "message": "Please confirm before placing your order."
+        "restaurant_id": cart["restaurant_id"],
+        "items": items,
+        "total_amount": result.get("total_amount"),
+        "confirmation_id": result.get("confirmation_id"),
+        "expires_in": result.get("expires_in"),
+        "message": "Please confirm this order within 5 minutes."
     }
 
 
 @mcp.tool()
-def place_order(user_id: str, confirmed: bool = False):
-    """Place an order after user confirmation."""
-    if not confirmed:
+def place_order(confirmation_id: str):
+    """Place an order using a valid confirmation ID."""
+
+    user_id = get_authenticated_user_id()
+
+    if not confirmation_id:
         return {
             "success": False,
-            "message": "Please confirm your order before placing it."
+            "message": "A valid confirmation ID is required."
         }
 
-    cart = view_cart(user_id)
+    cart = view_cart()
 
     if not isinstance(cart, dict) or not cart.get("items"):
         return {
@@ -214,7 +268,7 @@ def place_order(user_id: str, confirmed: bool = False):
                 }
                 for item in cart["items"]
             ],
-            "confirmed": True
+            "confirmation_id": confirmation_id
         }
     )
 
@@ -229,8 +283,11 @@ def place_order(user_id: str, confirmed: bool = False):
 
 
 @mcp.tool()
-def track_order(user_id: str, order_id: str):
-    """Track an order belonging to a user."""
+def track_order(order_id: str):
+    """Track an order belonging to the authenticated user."""
+
+    user_id = get_authenticated_user_id()
+
     return api_request(
         "GET",
         f"/api/orders/{order_id}",
@@ -239,8 +296,11 @@ def track_order(user_id: str, order_id: str):
 
 
 @mcp.tool()
-def cancel_order(user_id: str, order_id: str):
-    """Cancel an order belonging to a user."""
+def cancel_order(order_id: str):
+    """Cancel an order belonging to the authenticated user."""
+
+    user_id = get_authenticated_user_id()
+
     return api_request(
         "POST",
         f"/api/orders/{order_id}/cancel",
@@ -251,7 +311,7 @@ def cancel_order(user_id: str, order_id: str):
 if __name__ == "__main__":
     mcp.run(
         transport="http",
-        host="127.0.0.1",
-        port=8001,
+        host="0.0.0.0",
+        port=int(os.getenv("PORT", "8001")),
         path="/mcp"
     )

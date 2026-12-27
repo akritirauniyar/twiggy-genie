@@ -5,9 +5,13 @@ import hmac
 import hashlib
 import base64
 import time
+import uuid
 
-from fastapi import APIRouter
-from pydantic import BaseModel
+from typing import Literal
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from app.services.user_service import create_user
 
 router = APIRouter()
 
@@ -22,20 +26,28 @@ def encode_base64(data: bytes) -> str:
 
 
 class EvaluationProfile(BaseModel):
-    diet: str
+    diet: Literal["veg", "jain", "eggetarian", "nonveg"]
+    allergens: list[str] = Field(default_factory=list)
+    city: str = Field(min_length=1)
+    budget: float = Field(default=500, gt=0)
 
 
-def create_token(diet: str):
+def create_token(user_id: str, profile: EvaluationProfile):
     header = {
         "alg": "HS256",
         "typ": "JWT"
     }
 
+    issued_at = int(time.time())
+
     payload = {
-        "sub": "evaluation_user",
-        "diet": diet,
-        "iat": int(time.time()),
-        "exp": int(time.time()) + 3600
+        "sub": user_id,
+        "diet": profile.diet,
+        "allergens": profile.allergens,
+        "city": profile.city,
+        "budget": profile.budget,
+        "iat": issued_at,
+        "exp": issued_at + 3600
     }
 
     header_encoded = encode_base64(
@@ -59,9 +71,21 @@ def create_token(diet: str):
 
 @router.post("/token")
 def generate_token(profile: EvaluationProfile):
+    user_id = f"eval_{uuid.uuid4().hex}"
+
+    result = create_user(
+        user_id=user_id,
+        name="Evaluation User",
+        email=f"{user_id}@twiggy.local",
+        phone="0000000000"
+    )
+
+    if not result.get("success"):
+        raise HTTPException(
+            status_code=500,
+            detail="Could not create evaluation user."
+        )
+
     return {
-        "access_token": create_token(profile.diet),
-        "token_type": "bearer",
-        "expires_in": 3600,
-        "diet": profile.diet
+        "token": create_token(user_id, profile)
     }

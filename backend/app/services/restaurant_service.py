@@ -36,4 +36,44 @@ def get_open_restaurants(city=None):
         and (city is None or restaurant["city"].lower() == city.lower())
     ]
 
-    
+def search_restaurants(name):
+    restaurants = load_restaurants()
+
+    if not name or not name.strip():
+        return []
+
+    search_term = name.strip().lower()
+
+    return [
+        restaurant
+        for restaurant in restaurants
+        if search_term in restaurant["name"].lower()
+    ]
+
+def get_restaurants_by_cuisine(cuisine):
+    restaurants = load_restaurants()
+
+    if not cuisine or not cuisine.strip():
+        return []
+
+    search_term = cuisine.strip().lower()
+
+    return [
+        restaurant
+        for restaurant in restaurants
+        if search_term in restaurant["cuisine"].lower()
+        and restaurant["is_open"] is True
+    ]
+
+def get_restaurants_by_price_band(price_band):
+    restaurants = load_restaurants()
+
+    if price_band not in [1, 2, 3]:
+        return []
+
+    return [
+        restaurant
+        for restaurant in restaurants
+        if restaurant["price_band"] <= price_band
+        and restaurant["is_open"] is True
+    ]
