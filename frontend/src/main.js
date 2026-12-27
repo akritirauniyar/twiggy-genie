@@ -1,5 +1,5 @@
 
-const API = "http://127.0.0.1:8000/api";
+const API = "https://twiggy-genie-api-qncb.onrender.com/api";
 const USER_ID = "U003";
 
 const app = document.getElementById("root");

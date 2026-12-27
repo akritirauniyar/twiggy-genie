@@ -1,35 +1,93 @@
-# Twiggy Genie - Architecture
+﻿# Twiggy Genie – System Architecture
 
-## Overview
-Twiggy Genie is an AI-powered food ordering project built with FastAPI and a web frontend.
+## 1. Overview
 
-## Frontend
+Twiggy Genie is an AI-powered food ordering system consisting of a web frontend, FastAPI backend, recommendation and agent services, and an MCP server.
+
+## 2. Frontend
+
 - HTML, CSS and JavaScript.
 - Restaurant and menu browsing.
-- HTTP communication with backend APIs.
+- Sends HTTP requests to backend APIs.
+- Displays application responses.
 
-## Backend
-- Python and FastAPI.
-- Restaurant and dish APIs.
-- User registration and retrieval.
-- Cart management and validation.
-- Order, recommendation and agent modules.
+## 3. Backend
 
-## Data
-- Restaurant and dish JSON datasets.
-- Evaluation intent datasets.
-- Original source datasets.
+Built with Python and FastAPI.
 
-## MCP Server
-- MCP server code is maintained in mcp_server/.
-- Authentication and complete tool workflows are under development and verification.
+Responsibilities:
+- User authentication and profile APIs.
+- Restaurant and dish discovery.
+- Menu and cart operations.
+- Order preview and placement.
+- Order tracking and cancellation.
+- Recommendation filtering.
+- Natural-language agent endpoint.
+- Evaluation endpoints.
 
-## Request Flow
-1. User interacts with the frontend.
-2. Frontend sends requests to FastAPI.
-3. API routes call backend services.
-4. Services process the requested operations.
-5. Backend returns JSON responses.
+## 4. MCP Server
 
-## Development Status
-Restaurant, menu, user and basic cart operations have been implemented and tested. Full MCP authentication, order lifecycle, agent integration, guardrails and end-to-end evaluation remain under development.
+The MCP server uses Streamable HTTP transport and bearer authentication.
+
+It exposes eight tools:
+
+1. search_restaurants
+2. get_menu
+3. add_to_cart
+4. view_cart
+5. preview_order
+6. place_order
+7. track_order
+8. cancel_order
+
+Order placement requires a valid preview confirmation ID.
+
+## 5. Recommendation and Guardrails
+
+Recommendation logic supports:
+- City filtering.
+- Dietary preferences.
+- Jain food filtering.
+- Allergen exclusion.
+- Budget limits.
+- Spice preferences.
+- Closed restaurant exclusion.
+
+Additional allergen warnings are handled by the agent.
+
+## 6. Order Lifecycle
+
+The order simulator supports:
+
+PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED
+
+Order cancellation is also supported.
+
+## 7. Request Flow
+
+1. User interacts with the frontend or agent endpoint.
+2. Frontend sends an HTTP request to FastAPI.
+3. API routes validate the request and authentication.
+4. Backend services perform restaurant, cart or order operations.
+5. The agent can communicate with the MCP server.
+6. MCP tools execute supported operations.
+7. Results are returned to the requesting client.
+
+## 8. Evaluation
+
+The project includes a 40-intent evaluation dataset and an evaluation runner.
+
+The latest committed report records 16 fully passed intents, 24 partial intents and 89 successful executable checks. Some end-to-end and guardrail checks remain untested.
+
+## 9. Security and Configuration
+
+- Bearer-token authentication.
+- Shared secret configured through environment variables.
+- `.env.example` documents required configuration.
+- Actual credentials must remain outside version control.
+
+## 10. Current Development Status
+
+The core APIs, MCP tools, order lifecycle operations, recommendation filtering and initial agent integration have been implemented and tested.
+
+Conversational order automation, remaining guardrail scenarios, complete evaluation coverage and public deployment verification remain outstanding.
