@@ -147,6 +147,30 @@ function imageUrl(id, width = 650) {
   return `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=82`;
 }
 
+function dishImage(dish) {
+  const name = String(dish.name || dish.dish_name || "").toLowerCase();
+
+  if (name.includes("dosa")) 
+    return imageUrl("photo-1668236543090-82eba5ee5976", 500);
+
+  if (name.includes("fried rice") || name.includes("rice"))
+    return imageUrl("photo-1603133872878-684f208fb84b", 500);
+
+  if (name.includes("burger"))
+    return imageUrl("photo-1568901346375-23c9450c58cd", 500);
+
+  if (name.includes("salad"))
+    return imageUrl("photo-1512621776951-a57141f2eefd", 500);
+
+  if (name.includes("pizza"))
+    return imageUrl("photo-1565299624946-b28f40a0ae38", 500);
+
+  if (name.includes("biryani"))
+    return imageUrl("photo-1563379091339-03246963d51a", 500);
+
+  return "";
+}
+
 function restaurantImage(restaurant, index) {
   const cuisine = String(restaurant.cuisine || "").toLowerCase();
   if (cuisine.includes("pizza")) return imageUrl("photo-1565299624946-b28f40a0ae38");
@@ -313,7 +337,8 @@ async function loadMenu(restaurant) {
       card.className = "menu-card";
 
       const image = document.createElement("img");
-      image.src = imageUrl(foodImages[index % foodImages.length], 500);
+      image.src = dishImage(dish);
+      image.onerror = () => { image.style.display = "none"; };
       image.alt = dish.name || "Food dish";
       image.loading = "lazy";
 
@@ -582,10 +607,13 @@ function showAiRecommendations(items) {
 
   const heading = document.createElement("div");
   heading.className = "ai-results-heading";
-  heading.textContent = "Picked for you ✨";
+  heading.textContent = "Picked for you ?";
   aiMessages.appendChild(heading);
 
   items.slice(0, 5).forEach(item => {
+    const dish = item.dish || item;
+    const restaurant = item.restaurant || {};
+
     const card = document.createElement("div");
     card.className = "ai-food-card";
 
@@ -593,14 +621,15 @@ function showAiRecommendations(items) {
     info.className = "ai-food-info";
 
     const name = document.createElement("strong");
-    name.textContent = item.name || item.dish_name || item.title || "Recommended dish";
+    name.textContent = dish.name || dish.dish_name || dish.title || "Recommended dish";
 
     const details = document.createElement("span");
-    const price = item.price ?? item.displayed_price;
+    const price = dish.price ?? dish.displayed_price;
     details.textContent =
-      `${price != null ? "₹" + price : ""}` +
-      `${item.veg_type ? " · " + item.veg_type : ""}` +
-      `${item.rating ? " · ★ " + item.rating : ""}`;
+      `${price != null ? "?" + price : ""}` +
+      `${dish.veg_type ? " ? " + dish.veg_type : ""}` +
+      `${dish.rating ? " ? ? " + dish.rating : ""}` +
+      `${restaurant.name ? " ? " + restaurant.name : ""}`;
 
     info.append(name, details);
 
@@ -609,10 +638,10 @@ function showAiRecommendations(items) {
     add.textContent = "+ Add";
 
     add.onclick = async () => {
-      const dishId = item.id || item.dish_id;
+      const dishId = dish.id || dish.dish_id;
 
       if (!dishId) {
-        aiBubble("This recommendation cannot be added directly. Please ask me to add it by name.", "bot");
+        aiBubble("Dish ID is missing. Please try another recommendation.", "bot");
         return;
       }
 
@@ -629,7 +658,7 @@ function showAiRecommendations(items) {
           })
         });
 
-        add.textContent = "Added ✓";
+        add.textContent = "Added ?";
         await loadCart();
         aiBubble(`${name.textContent} added to your cart!`, "bot");
       } catch (error) {
@@ -645,7 +674,6 @@ function showAiRecommendations(items) {
 
   aiMessages.scrollTop = aiMessages.scrollHeight;
 }
-
 async function sendAiMessage(messageText) {
   if (!messageText.trim() || aiBusy) return;
 
