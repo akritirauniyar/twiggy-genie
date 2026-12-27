@@ -1,5 +1,4 @@
-
-const API = "https://twiggy-genie-api-qncb.onrender.com/api";
+﻿const API = "https://twiggy-genie-api-qncb.onrender.com/api";
 const USER_ID = "U003";
 
 const app = document.getElementById("root");
@@ -7,39 +6,118 @@ const app = document.getElementById("root");
 app.innerHTML = `
   <div class="app">
     <nav class="navbar">
-      <h2>🍽️ Twiggy Genie</h2>
-      <button id="cartButton">🛒 Cart (<span id="cartCount">0</span>)</button>
+      <a class="brand" href="#">
+        <span class="brand-icon">✳</span>
+        <span>Twiggy<span class="brand-accent">Genie</span></span>
+      </a>
+      <div class="nav-right">
+        <span class="nav-caption">Your personal food assistant</span>
+        <button class="cart-button" id="cartButton">
+          <span>🛒</span> My Cart <b id="cartCount">0</b>
+        </button>
+      </div>
     </nav>
 
     <section class="hero">
-      <h1>Hungry? Let Twiggy decide!</h1>
-      <p>Discover restaurants and order your favourite food.</p>
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="pulse"></span> YOUR AI-POWERED FOOD COMPANION</span>
+        <h1>Good food.<br><em>Good mood.</em></h1>
+        <p class="hero-description">
+          Discover delicious meals, explore local favourites and let Twiggy
+          help you find exactly what you're craving.
+        </p>
+        <button class="primary-button" id="exploreButton">
+          Explore restaurants <span>↗</span>
+        </button>
+        <div class="hero-note">
+          <span>✦</span> Fresh picks. Smart choices. Happy bites.
+        </div>
+      </div>
+      <div class="hero-visual">
+        <img
+          class="hero-image"
+          src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1100&q=85"
+          alt="Fresh colourful food bowl"
+        />
+        <div class="floating-card">
+          <span class="floating-icon">✦</span>
+          <div><strong>Made for your cravings</strong><small>Discover your next favourite</small></div>
+        </div>
+        <div class="hero-sticker">EAT<br>HAPPY!</div>
+      </div>
     </section>
 
-    <section class="restaurants-section">
-      <h2>Explore Restaurants</h2>
+    <section class="quick-stats">
+      <div><strong>01</strong><span>Discover local gems</span></div>
+      <div><strong>02</strong><span>Explore tasty menus</span></div>
+      <div><strong>03</strong><span>Order with ease</span></div>
+    </section>
+
+    <section class="restaurants-section" id="restaurantsSection">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">A LITTLE SOMETHING DELICIOUS</span>
+          <h2>Find your <em>next bite.</em></h2>
+          <p>Good things are cooking near you.</p>
+        </div>
+        <span class="section-sparkle">✳</span>
+      </div>
+
       <div class="filters">
-        <input id="searchInput" placeholder="Search restaurant or cuisine..." />
-        <select id="cityFilter">
-          <option value="">All Cities</option>
+        <label class="search-box">
+          <span>⌕</span>
+          <input id="searchInput" type="search" placeholder="Search restaurants or cuisines..." />
+        </label>
+        <select id="cityFilter" aria-label="Filter by city">
+          <option value="">All cities</option>
         </select>
       </div>
-      <div id="restaurantList">Loading restaurants...</div>
+
+      <div class="results-line">
+        <span id="resultCount">Finding delicious places...</span>
+        <span class="open-label"><i></i> Open restaurants</span>
+      </div>
+      <div id="restaurantList" class="restaurant-grid">
+        <div class="loading-card">Finding delicious places for you...</div>
+      </div>
     </section>
 
-    <section class="restaurants-section" id="menuSection" hidden>
-      <h2 id="menuTitle">Restaurant Menu</h2>
-      <div id="menuList"></div>
+    <section class="menu-section" id="menuSection" hidden>
+      <div class="section-heading compact-heading">
+        <div>
+          <span class="eyebrow">FRESH FROM THE KITCHEN</span>
+          <h2 id="menuTitle">Explore the <em>menu.</em></h2>
+        </div>
+        <button class="text-button" id="backToRestaurants">← All restaurants</button>
+      </div>
+      <div id="menuList" class="menu-grid"></div>
     </section>
 
-    <section class="restaurants-section" id="cartSection" hidden>
-      <h2>Your Cart</h2>
-      <div id="cartItems"></div>
-      <h3 id="cartTotal"></h3>
-      <button id="clearCartButton">Clear Cart</button>
+    <section class="cart-section" id="cartSection" hidden>
+      <div class="section-heading compact-heading">
+        <div>
+          <span class="eyebrow">THE GOOD STUFF</span>
+          <h2>Your <em>cart.</em></h2>
+        </div>
+        <button class="text-button" id="backToMenu">← Continue exploring</button>
+      </div>
+      <div class="cart-panel">
+        <div id="cartItems" class="cart-items"></div>
+        <div class="cart-summary">
+          <span>Order total</span>
+          <strong id="cartTotal">₹0</strong>
+          <button class="primary-button clear-cart-button" id="clearCartButton">Clear cart</button>
+        </div>
+      </div>
     </section>
 
-    <p id="message"></p>
+    <div id="message" class="toast" role="status" aria-live="polite"></div>
+
+    <footer class="footer">
+      <a class="brand footer-brand" href="#"><span class="brand-icon">✳</span> Twiggy<span class="brand-accent">Genie</span></a>
+      <p>Made with a little magic and a lot of love for food.</p>
+      <span>© 2026 Twiggy Genie</span>
+    </footer>
   </div>
 `;
 
@@ -52,6 +130,33 @@ const cartSection = document.getElementById("cartSection");
 const message = document.getElementById("message");
 
 let allRestaurants = [];
+let toastTimer;
+
+const foodImages = [
+  "photo-1512621776951-a57141f2eefd",
+  "photo-1568901346375-23c9450c58cd",
+  "photo-1565299624946-b28f40a0ae38",
+  "photo-1546069901-ba9599a7e63c",
+  "photo-1565958011703-44f9829ba187",
+  "photo-1540189549336-e6e99c3679fe",
+  "photo-1555939594-58d7cb561ad1",
+  "photo-1473093295043-cdd812d0e601"
+];
+
+function imageUrl(id, width = 650) {
+  return `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=82`;
+}
+
+function restaurantImage(restaurant, index) {
+  const cuisine = String(restaurant.cuisine || "").toLowerCase();
+  if (cuisine.includes("pizza")) return imageUrl("photo-1565299624946-b28f40a0ae38");
+  if (cuisine.includes("burger")) return imageUrl("photo-1568901346375-23c9450c58cd");
+  if (cuisine.includes("indian") || cuisine.includes("north") || cuisine.includes("south"))
+    return imageUrl("photo-1546833999-b9f581a1996d");
+  if (cuisine.includes("healthy") || cuisine.includes("salad"))
+    return imageUrl("photo-1512621776951-a57141f2eefd");
+  return imageUrl(foodImages[index % foodImages.length]);
+}
 
 async function apiRequest(path, options = {}) {
   const response = await fetch(`${API}${path}`, {
@@ -62,24 +167,36 @@ async function apiRequest(path, options = {}) {
     }
   });
 
-  const data = await response.json();
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    data = {};
+  }
 
   if (!response.ok) {
     throw new Error(data.detail || data.message || "API request failed");
   }
-
   return data;
 }
 
 function showMessage(text) {
   message.textContent = text;
+  message.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => message.classList.remove("show"), 3200);
+}
+
+function showSection(section) {
+  menuSection.hidden = section !== "menu";
+  cartSection.hidden = section !== "cart";
+  document.getElementById("restaurantsSection").hidden = section !== "restaurants";
 }
 
 async function loadRestaurants() {
   try {
     allRestaurants = await apiRequest("/restaurants/");
-
-    const cities = [...new Set(allRestaurants.map(r => r.city))].sort();
+    const cities = [...new Set(allRestaurants.map(r => r.city).filter(Boolean))].sort();
 
     cities.forEach(city => {
       const option = document.createElement("option");
@@ -90,67 +207,95 @@ async function loadRestaurants() {
 
     renderRestaurants();
   } catch (error) {
-    restaurantList.textContent = "Unable to load restaurants: " + error.message;
+    restaurantList.innerHTML = "";
+    const errorBox = document.createElement("div");
+    errorBox.className = "empty-state";
+    errorBox.textContent = "Unable to load restaurants: " + error.message;
+    restaurantList.appendChild(errorBox);
   }
 }
 
 function renderRestaurants() {
   restaurantList.innerHTML = "";
-
-  const search = searchInput.value.toLowerCase();
+  const search = searchInput.value.trim().toLowerCase();
   const city = cityFilter.value;
 
   const filtered = allRestaurants.filter(restaurant => {
     const matchesSearch =
-      restaurant.name.toLowerCase().includes(search) ||
-      restaurant.cuisine.toLowerCase().includes(search);
-
+      String(restaurant.name || "").toLowerCase().includes(search) ||
+      String(restaurant.cuisine || "").toLowerCase().includes(search);
     const matchesCity = !city || restaurant.city === city;
-
     return matchesSearch && matchesCity;
   });
 
+  document.getElementById("resultCount").textContent =
+    `${filtered.length} ${filtered.length === 1 ? "place" : "places"} to explore`;
+
   if (!filtered.length) {
-    restaurantList.textContent = "No restaurants found.";
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = "No restaurants found. Try another search.";
+    restaurantList.appendChild(empty);
     return;
   }
 
   filtered.forEach(restaurant => {
-    const card = document.createElement("div");
-    card.className = "feature";
+    const index = allRestaurants.indexOf(restaurant);
+    const card = document.createElement("article");
+    card.className = "restaurant-card";
+
+    const imageWrap = document.createElement("div");
+    imageWrap.className = "restaurant-image-wrap";
+
+    const img = document.createElement("img");
+    img.src = restaurantImage(restaurant, index);
+    img.alt = restaurant.name || "Restaurant food";
+    img.loading = "lazy";
+    img.onerror = () => { img.src = imageUrl(foodImages[index % foodImages.length]); };
+
+    const status = document.createElement("span");
+    status.className = restaurant.is_open ? "status-badge" : "status-badge closed";
+    status.textContent = restaurant.is_open ? "● Open now" : "Closed";
+
+    imageWrap.append(img, status);
+
+    const content = document.createElement("div");
+    content.className = "restaurant-content";
+
+    const cuisine = document.createElement("span");
+    cuisine.className = "card-kicker";
+    cuisine.textContent = restaurant.cuisine || "Food & Dining";
 
     const name = document.createElement("h3");
     name.textContent = restaurant.name;
 
-    const cuisine = document.createElement("p");
-    cuisine.textContent = restaurant.cuisine;
+    const meta = document.createElement("div");
+    meta.className = "restaurant-meta";
 
-    const location = document.createElement("p");
-    location.textContent = `📍 ${restaurant.city}`;
+    const location = document.createElement("span");
+    location.textContent = `⌖ ${restaurant.city || "Location unavailable"}`;
 
-    const rating = document.createElement("p");
-    rating.textContent = `⭐ ${restaurant.rating}`;
+    const rating = document.createElement("span");
+    rating.textContent = `★ ${restaurant.rating ?? "New"}`;
 
-    const status = document.createElement("p");
-    status.textContent = restaurant.is_open ? "Open" : "Closed";
+    meta.append(location, rating);
 
     const button = document.createElement("button");
-    button.textContent = restaurant.is_open ? "View Menu" : "Currently Closed";
+    button.className = "card-button";
+    button.textContent = restaurant.is_open ? "Explore menu ↗" : "Currently closed";
     button.disabled = !restaurant.is_open;
     button.addEventListener("click", () => loadMenu(restaurant));
 
-    card.append(name, cuisine, location, rating, status, button);
+    content.append(cuisine, name, meta, button);
+    card.append(imageWrap, content);
     restaurantList.appendChild(card);
   });
 }
 
 async function loadMenu(restaurant) {
-  menuSection.hidden = false;
-  cartSection.hidden = true;
-  document.getElementById("menuTitle").textContent =
-    `${restaurant.name} - Menu`;
-
-  menuList.textContent = "Loading menu...";
+  showSection("menu");
+  document.getElementById("menuTitle").textContent = `${restaurant.name} menu`;
+  menuList.innerHTML = '<div class="loading-card">Preparing the menu...</div>';
 
   try {
     const dishes = await apiRequest(
@@ -158,30 +303,52 @@ async function loadMenu(restaurant) {
     );
 
     menuList.innerHTML = "";
+    if (!dishes.length) {
+      menuList.textContent = "No dishes are available right now.";
+      return;
+    }
 
-    dishes.forEach(dish => {
-      const card = document.createElement("div");
-      card.className = "feature";
+    dishes.forEach((dish, index) => {
+      const card = document.createElement("article");
+      card.className = "menu-card";
+
+      const image = document.createElement("img");
+      image.src = imageUrl(foodImages[index % foodImages.length], 500);
+      image.alt = dish.name || "Food dish";
+      image.loading = "lazy";
+
+      const info = document.createElement("div");
+      info.className = "menu-card-content";
 
       const name = document.createElement("h3");
       name.textContent = dish.name;
 
       const details = document.createElement("p");
-      details.textContent =
-        `${dish.veg_type} | ₹${dish.price} | ⭐ ${dish.rating}`;
+      details.className = "dish-details";
+      details.textContent = `${dish.veg_type || "Chef's special"} · ★ ${dish.rating ?? "New"}`;
 
       const spice = document.createElement("p");
-      spice.textContent = `Spice level: ${dish.spice_level}`;
+      spice.className = "spice-level";
+      spice.textContent = `Spice level: ${dish.spice_level ?? "Not specified"}`;
+
+      const bottom = document.createElement("div");
+      bottom.className = "dish-bottom";
+
+      const price = document.createElement("strong");
+      price.textContent = `₹${dish.price}`;
 
       const button = document.createElement("button");
-      button.textContent = "Add to Cart";
+      button.className = "add-button";
+      button.textContent = "+ Add";
       button.addEventListener("click", () => addToCart(dish));
 
-      card.append(name, details, spice, button);
+      bottom.append(price, button);
+      info.append(name, details, spice, bottom);
+      card.append(image, info);
       menuList.appendChild(card);
     });
 
-    menuSection.scrollIntoView({ behavior: "smooth" });
+    menuSection.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
     menuList.textContent = "Unable to load menu: " + error.message;
   }
@@ -197,8 +364,7 @@ async function addToCart(dish) {
         quantity: 1
       })
     });
-
-    showMessage(`${dish.name} added to cart!`);
+    showMessage(`${dish.name} added to your cart!`);
     await loadCart();
   } catch (error) {
     showMessage("Could not add item: " + error.message);
@@ -219,19 +385,31 @@ async function loadCart() {
     cartItems.innerHTML = "";
 
     if (!items.length) {
-      cartItems.textContent = "Your cart is empty.";
+      const empty = document.createElement("p");
+      empty.className = "empty-cart";
+      empty.textContent = "Your cart is waiting for something delicious.";
+      cartItems.appendChild(empty);
     }
 
     items.forEach(item => {
-      const row = document.createElement("p");
-      row.textContent =
-        `${item.name} × ${item.quantity} — ₹${item.subtotal}`;
+      const row = document.createElement("div");
+      row.className = "cart-row";
+
+      const name = document.createElement("strong");
+      name.textContent = item.name;
+
+      const quantity = document.createElement("span");
+      quantity.textContent = `× ${item.quantity}`;
+
+      const subtotal = document.createElement("b");
+      subtotal.textContent = `₹${item.subtotal}`;
+
+      row.append(name, quantity, subtotal);
       cartItems.appendChild(row);
     });
 
     document.getElementById("cartTotal").textContent =
-      `Total: ₹${cart.total_amount || 0}`;
-
+      `₹${cart.total_amount || 0}`;
   } catch (error) {
     showMessage("Cart error: " + error.message);
   }
@@ -240,11 +418,24 @@ async function loadCart() {
 searchInput.addEventListener("input", renderRestaurants);
 cityFilter.addEventListener("change", renderRestaurants);
 
+document.getElementById("exploreButton").addEventListener("click", () => {
+  document.getElementById("restaurantsSection").scrollIntoView({ behavior: "smooth" });
+});
+
 document.getElementById("cartButton").addEventListener("click", async () => {
-  cartSection.hidden = false;
-  menuSection.hidden = true;
+  showSection("cart");
   await loadCart();
-  cartSection.scrollIntoView({ behavior: "smooth" });
+  cartSection.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+document.getElementById("backToRestaurants").addEventListener("click", () => {
+  showSection("restaurants");
+  document.getElementById("restaurantsSection").scrollIntoView({ behavior: "smooth" });
+});
+
+document.getElementById("backToMenu").addEventListener("click", () => {
+  showSection("restaurants");
+  document.getElementById("restaurantsSection").scrollIntoView({ behavior: "smooth" });
 });
 
 document.getElementById("clearCartButton").addEventListener("click", async () => {
@@ -252,7 +443,7 @@ document.getElementById("clearCartButton").addEventListener("click", async () =>
     await apiRequest(`/cart/clear?user_id=${encodeURIComponent(USER_ID)}`, {
       method: "DELETE"
     });
-    showMessage("Cart cleared.");
+    showMessage("Your cart has been cleared.");
     await loadCart();
   } catch (error) {
     showMessage("Unable to clear cart: " + error.message);
