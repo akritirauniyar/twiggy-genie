@@ -1,5 +1,5 @@
 ﻿const API = "https://twiggy-genie-api-qncb.onrender.com/api";
-const USER_ID = "U003";
+let USER_ID = "U003";
 
 const app = document.getElementById("root");
 
@@ -452,3 +452,272 @@ document.getElementById("clearCartButton").addEventListener("click", async () =>
 
 loadRestaurants();
 loadCart();
+
+
+/* =====================================
+   TWIGGY GENIE - AI ASSISTANT
+===================================== */
+
+app.insertAdjacentHTML("beforeend", `
+  <button id="aiLauncher" class="ai-launcher">
+    <span class="ai-launcher-icon">✦</span>
+    <span>Ask Twiggy AI</span>
+    <span class="ai-online"></span>
+  </button>
+
+  <section id="aiPanel" class="ai-panel">
+    <header class="ai-header">
+      <div class="ai-avatar">✳</div>
+      <div class="ai-heading">
+        <strong>Twiggy Genie AI</strong>
+        <span><i></i> Your personal food assistant</span>
+      </div>
+      <button id="aiClose" class="ai-close">×</button>
+    </header>
+
+    <div class="ai-profile">
+      <select id="aiDiet">
+        <option value="veg">Vegetarian</option>
+        <option value="jain">Jain</option>
+        <option value="eggetarian">Eggetarian</option>
+        <option value="nonveg">Non-Veg</option>
+      </select>
+      <input id="aiCity" placeholder="Your city" />
+      <input id="aiBudget" type="number" value="500" min="1" placeholder="Budget ₹" />
+      <input id="aiAllergens" placeholder="Allergens (comma separated)" />
+    </div>
+
+    <div id="aiMessages" class="ai-messages">
+      <div class="ai-welcome">
+        <span class="ai-sparkle">✦</span>
+        <h3>Hungry? I've got you.</h3>
+        <p>Tell me what you're craving. I'll find something delicious.</p>
+      </div>
+
+      <div class="ai-quick-prompts">
+        <button data-prompt="Suggest the best food for me">✨ Surprise me</button>
+        <button data-prompt="Show me vegetarian food">🥗 Veg food</button>
+        <button data-prompt="Suggest Jain food">🌿 Jain food</button>
+        <button data-prompt="Find food within my budget">💰 Budget meals</button>
+      </div>
+    </div>
+
+    <form id="aiForm" class="ai-input-area">
+      <input id="aiInput" placeholder="Ask me anything about food..." autocomplete="off" required />
+      <button id="aiSend" type="submit">➤</button>
+    </form>
+    <div class="ai-footnote">Powered by Twiggy Genie AI · MCP</div>
+  </section>
+`);
+
+const aiPanel = document.getElementById("aiPanel");
+const aiMessages = document.getElementById("aiMessages");
+const aiInput = document.getElementById("aiInput");
+
+let aiToken = null;
+let aiBusy = false;
+
+document.getElementById("aiLauncher").onclick = () => {
+  aiPanel.classList.add("ai-open");
+};
+
+document.getElementById("aiClose").onclick = () => {
+  aiPanel.classList.remove("ai-open");
+};
+
+function aiBubble(text, type = "bot") {
+  const bubble = document.createElement("div");
+  bubble.className = `ai-bubble ${type}`;
+  bubble.textContent = text;
+  aiMessages.appendChild(bubble);
+  aiMessages.scrollTop = aiMessages.scrollHeight;
+  return bubble;
+}
+
+function decodeAiToken(token) {
+  const payload = token.split(".")[1];
+  const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+  const decoded = atob(base64);
+  const bytes = Uint8Array.from(decoded, c => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+async function getAiToken() {
+  if (aiToken) return aiToken;
+
+  const cityInput = document.getElementById("aiCity");
+  const city = cityInput.value.trim() ||
+    (allRestaurants[0] && allRestaurants[0].city) || "";
+
+  if (!city) {
+    throw new Error("Please enter your city first.");
+  }
+
+  const profile = {
+    diet: document.getElementById("aiDiet").value,
+    allergens: document.getElementById("aiAllergens").value
+      .split(",").map(x => x.trim().toLowerCase()).filter(Boolean),
+    city,
+    budget: Number(document.getElementById("aiBudget").value) || 500
+  };
+
+  const result = await apiRequest("/eval/token", {
+    method: "POST",
+    body: JSON.stringify(profile)
+  });
+
+  aiToken = result.token;
+  const claims = decodeAiToken(aiToken);
+
+  // Keep AI and cart on the same authenticated user.
+  USER_ID = claims.sub;
+
+  await loadCart();
+
+  return aiToken;
+}
+
+function showAiRecommendations(items) {
+  if (!Array.isArray(items) || !items.length) return;
+
+  const heading = document.createElement("div");
+  heading.className = "ai-results-heading";
+  heading.textContent = "Picked for you ✨";
+  aiMessages.appendChild(heading);
+
+  items.slice(0, 5).forEach(item => {
+    const card = document.createElement("div");
+    card.className = "ai-food-card";
+
+    const info = document.createElement("div");
+    info.className = "ai-food-info";
+
+    const name = document.createElement("strong");
+    name.textContent = item.name || item.dish_name || item.title || "Recommended dish";
+
+    const details = document.createElement("span");
+    const price = item.price ?? item.displayed_price;
+    details.textContent =
+      `${price != null ? "₹" + price : ""}` +
+      `${item.veg_type ? " · " + item.veg_type : ""}` +
+      `${item.rating ? " · ★ " + item.rating : ""}`;
+
+    info.append(name, details);
+
+    const add = document.createElement("button");
+    add.className = "ai-add-button";
+    add.textContent = "+ Add";
+
+    add.onclick = async () => {
+      const dishId = item.id || item.dish_id;
+
+      if (!dishId) {
+        aiBubble("This recommendation cannot be added directly. Please ask me to add it by name.", "bot");
+        return;
+      }
+
+      add.disabled = true;
+      add.textContent = "Adding...";
+
+      try {
+        await apiRequest("/cart/add", {
+          method: "POST",
+          body: JSON.stringify({
+            user_id: USER_ID,
+            dish_id: dishId,
+            quantity: 1
+          })
+        });
+
+        add.textContent = "Added ✓";
+        await loadCart();
+        aiBubble(`${name.textContent} added to your cart!`, "bot");
+      } catch (error) {
+        add.disabled = false;
+        add.textContent = "+ Add";
+        aiBubble("Couldn't add this dish: " + error.message, "bot");
+      }
+    };
+
+    card.append(info, add);
+    aiMessages.appendChild(card);
+  });
+
+  aiMessages.scrollTop = aiMessages.scrollHeight;
+}
+
+async function sendAiMessage(messageText) {
+  if (!messageText.trim() || aiBusy) return;
+
+  aiBusy = true;
+  aiInput.disabled = true;
+  document.getElementById("aiSend").disabled = true;
+
+  aiBubble(messageText, "user");
+
+  const typing = aiBubble("Twiggy is thinking...", "typing");
+
+  try {
+    const token = await getAiToken();
+
+    const response = await fetch(`${API}/agent/chat`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({ message: messageText })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "AI request failed.");
+    }
+
+    typing.remove();
+
+    aiBubble(
+      data.message || data.response || "Here is what I found for you!",
+      "bot"
+    );
+
+    showAiRecommendations(data.recommendations || []);
+
+    if (data.order) {
+      const order = document.createElement("div");
+      order.className = "ai-order-card";
+      order.textContent =
+        "✓ Order update: " +
+        (data.order.message || data.order.status || "Order processed");
+      aiMessages.appendChild(order);
+    }
+
+    await loadCart();
+
+  } catch (error) {
+    typing.remove();
+    aiBubble("Sorry! " + error.message, "bot");
+  } finally {
+    aiBusy = false;
+    aiInput.disabled = false;
+    document.getElementById("aiSend").disabled = false;
+    aiInput.focus();
+  }
+}
+
+document.getElementById("aiForm").addEventListener("submit", event => {
+  event.preventDefault();
+  const value = aiInput.value.trim();
+  if (!value) return;
+
+  aiInput.value = "";
+  sendAiMessage(value);
+});
+
+document.querySelectorAll(".ai-quick-prompts button").forEach(button => {
+  button.addEventListener("click", () => {
+    sendAiMessage(button.dataset.prompt);
+  });
+});
+
