@@ -179,6 +179,160 @@ async def process_request(
     except Exception as error:
         mcp_error = str(error)
 
+    # Conversational order confirmation flow
+    pending = conversation.get("pending_order_confirmation")
+    reply = message.strip().lower()
+
+    yes_replies = {"yes", "y", "yeah", "yep", "sure", "okay", "ok", "proceed"}
+    no_replies = {"no", "n", "nope", "cancel", "don't", "do not"}
+
+    if pending and reply in no_replies:
+        stage = pending.get("stage", "await_preview")
+        conversation.pop("pending_order_confirmation", None)
+
+        return {
+            "success": True,
+            "message": (
+                "Order cancelled. No order was placed."
+                if stage == "await_preview"
+                else "Order placement cancelled. No order was placed. Your cart may still contain the items."
+            ),
+            "recommendations": [],
+            "restaurants": restaurants[:10],
+            "preferences": conversation.copy(),
+            "mcp_connected": mcp_error is None,
+            "mcp_error": mcp_error
+        }
+
+    if pending and reply in yes_replies:
+        try:
+            # Second confirmation: place the order
+            if pending.get("stage") == "await_final_confirmation":
+                confirmation_id = pending.get("confirmation_id")
+
+                order_result = await call_mcp_tool(
+                    "place_order",
+                    {"confirmation_id": confirmation_id},
+                    authorization
+                )
+
+                if isinstance(order_result, dict) and order_result.get("success") is False:
+                    raise Exception(order_result.get("message", "Order placement failed."))
+
+                conversation.pop("pending_order_confirmation", None)
+
+                return {
+                    "success": True,
+                    "message": f"Your order has been placed successfully. Details: {order_result}",
+                    "recommendations": [],
+                    "restaurants": restaurants[:10],
+                    "preferences": conversation.copy(),
+                    "mcp_connected": True,
+                    "mcp_error": None
+                }
+
+            # First confirmation: find dish in restaurant menus
+            dish_name = pending["dish"].lower()
+            quantity = int(pending.get("quantity", 1))
+            matched_dish = None
+            matched_restaurant = None
+
+            for restaurant in restaurants:
+                menu_result = await call_mcp_tool(
+                    "get_menu",
+                    {"restaurant_id": restaurant["id"]},
+                    authorization
+                )
+
+                if isinstance(menu_result, list):
+                    menu = menu_result
+                elif isinstance(menu_result, dict):
+                    menu = menu_result.get(
+                        "dishes",
+                        menu_result.get("menu", menu_result.get("results", []))
+                    )
+                else:
+                    menu = []
+
+                for dish in menu:
+                    name = str(dish.get("name", "")).lower().strip()
+
+                    if name == dish_name or dish_name in name:
+                        matched_dish = dish
+                        matched_restaurant = restaurant
+                        break
+
+                if matched_dish:
+                    break
+
+            if not matched_dish:
+                return {
+                    "success": False,
+                    "message": f"Sorry, {dish_name} was not found in the available restaurant menus. Please try another dish.",
+                    "recommendations": [],
+                    "restaurants": restaurants[:10],
+                    "preferences": conversation.copy(),
+                    "mcp_connected": True,
+                    "mcp_error": None
+                }
+
+            cart_result = await call_mcp_tool(
+                "add_to_cart",
+                {
+                    "dish_id": matched_dish["id"],
+                    "quantity": quantity
+                },
+                authorization
+            )
+
+            if isinstance(cart_result, dict) and cart_result.get("success") is False:
+                raise Exception(cart_result.get("message", "Could not add dish to cart."))
+
+            preview_result = await call_mcp_tool(
+                "preview_order",
+                {},
+                authorization
+            )
+
+            if not isinstance(preview_result, dict):
+                raise Exception("Invalid order preview response.")
+
+            if preview_result.get("success") is False:
+                raise Exception(preview_result.get("message", "Order preview failed."))
+
+            confirmation_id = preview_result.get("confirmation_id")
+
+            if not confirmation_id:
+                raise Exception("Order preview did not return a confirmation ID.")
+
+            pending["stage"] = "await_final_confirmation"
+            pending["confirmation_id"] = confirmation_id
+
+            return {
+                "success": True,
+                "message": (
+                    f"Added {quantity} x {matched_dish.get('name')} "
+                    f"from {matched_restaurant.get('name')} to your cart. "
+                    f"Order total: {preview_result.get('total_amount')}. "
+                    "Do you confirm placing this order?"
+                ),
+                "recommendations": [],
+                "restaurants": restaurants[:10],
+                "preferences": conversation.copy(),
+                "mcp_connected": True,
+                "mcp_error": None
+            }
+
+        except Exception as error:
+            return {
+                "success": False,
+                "message": f"Order processing error: {str(error)}",
+                "recommendations": [],
+                "restaurants": restaurants[:10],
+                "preferences": conversation.copy(),
+                "mcp_connected": True,
+                "mcp_error": str(error)
+            }
     # Handle quantity clarification
     quantity_match = re.search(
         r"\b(?:make it|increase to|change to)\s+(\d+)\b",
@@ -303,3 +457,4 @@ async def process_request(
         "mcp_connected": mcp_error is None,
         "mcp_error": mcp_error
     }
+

@@ -38,6 +38,9 @@ def recommend_dishes(
 
         if diet == "nonveg" and dish["veg_type"] != "nonveg":
             continue
+        
+        if diet == "eggetarian" and dish["veg_type"] == "nonveg":
+            continue
 
         if jain_only and not dish["jain_friendly"]:
             continue
